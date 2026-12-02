@@ -138,6 +138,49 @@ paths:
       summary: Obtiene una cuenta
       tags:
       - accounts
+  /auth/google:
+    get:
+      description: Redirige al usuario al consentimiento OAuth de Google.
+      responses:
+        "302":
+          description: Found
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Iniciar autenticación con Google
+      tags:
+      - auth
+  /auth/google/callback:
+    get:
+      description: Valida la respuesta OAuth, crea la billetera si es necesario y
+        devuelve un JWT.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "503":
+          description: Service Unavailable
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Completar autenticación con Google
+      tags:
+      - auth
   /dashboard:
     get:
       consumes:

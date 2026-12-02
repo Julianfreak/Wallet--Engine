@@ -103,7 +103,28 @@ swag init -g cmd/api/main.go
 ```
 
 ## 🔐 Seguridad y Autenticación
-El motor ahora cuenta con un sistema de autenticación seguro basado en **JSON Web Tokens (JWT)** y contraseñas cifradas con **Bcrypt**.
+El motor cuenta con autenticación mediante **JSON Web Tokens (JWT)**, contraseñas cifradas con **Bcrypt** y acceso con **Google OAuth 2.0**.
+
+### Configurar Google OAuth 2.0
+1. En [Google Cloud Console](https://console.cloud.google.com/), crea un cliente OAuth de tipo **Aplicación web**.
+2. Añade la URL de callback como URI de redirección autorizada. En desarrollo local: `http://localhost:8082/auth/google/callback`.
+3. Define estas variables de entorno (por ejemplo, en el archivo `.env`, que no debe subirse al repositorio):
+
+   ```env
+   GOOGLE_CLIENT_ID=tu_cliente_id
+   GOOGLE_CLIENT_SECRET=tu_cliente_secreto
+   GOOGLE_REDIRECT_URL=http://localhost:8082/auth/google/callback
+   JWT_SECRET=un_secreto_aleatorio_largo
+   ```
+
+   `JWT_SECRET` conserva un valor predeterminado para compatibilidad local; reemplázalo por un valor aleatorio y privado en cualquier entorno compartido o de producción. En Docker Compose, estas variables se pasan al contenedor desde el entorno o el `.env` local.
+
+### Iniciar sesión con Google
+- Abre `GET /auth/google` en el navegador para comenzar la autorización.
+- Google regresa a `GET /auth/google/callback`. El backend verifica el estado OAuth y que el email de Google esté verificado.
+- Si el usuario no existe, se crea junto con su billetera predeterminada. Si ya existe con ese email, se reutiliza.
+- El callback responde con JSON: `{"token":"<JWT>"}`. Usa ese JWT como `Authorization: Bearer <token>` en las rutas protegidas.
+- Si Google OAuth no está configurado, `/auth/google` y su callback responden `503 Service Unavailable`; el registro y login con contraseña siguen disponibles.
 
 ### Endpoints Disponibles
 
@@ -128,6 +149,10 @@ El motor ahora cuenta con un sistema de autenticación seguro basado en **JSON W
         }
         ```
     *   *Respuesta:* Retorna un token JWT válido por 24 horas que debe ser enviado en las peticiones protegidas mediante el header `Authorization: Bearer <token>`.
+
+*   **Iniciar sesión con Google**
+    *   `GET /auth/google` (inicio) y `GET /auth/google/callback` (callback OAuth).
+    *   *Respuesta final:* JSON con un JWT válido por 24 horas.
 
 ## 🚀 Nuevas Funcionalidades Implementadas
 

@@ -27,6 +27,10 @@ services:
       DB_DRIVER: postgres
       DB_SOURCE: postgresql://wallet_user:wallet_password@wallet-db:5432/wallet_db?sslmode=disable
       SERVER_ADDRESS: "0.0.0.0:8082"
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URL: ${GOOGLE_REDIRECT_URL:-http://localhost:8082/auth/google/callback}
+      JWT_SECRET: ${JWT_SECRET:-super_secret_wallet_key_2026}
     depends_on:
       wallet-db:
         condition: service_healthy # Aprovecha el healthcheck de la base de datos

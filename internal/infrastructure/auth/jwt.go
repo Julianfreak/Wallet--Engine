@@ -7,22 +7,22 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// En producción, esta clave debe venir de variables de entorno (.env)
-var jwtSecret = []byte("super_secret_wallet_key_2026")
-
-// GenerateToken crea un JWT válido por 24 horas para un accountID específico
-func GenerateToken(email string) (string, error) {
+// GenerateToken crea un JWT válido por 24 horas para un accountID específico.
+func GenerateToken(email string, secret []byte) (string, error) {
 	claims := jwt.MapClaims{
 		"account_id": email,
 		"exp":        time.Now().Add(time.Hour * 24).Unix(),
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(jwtSecret) // Firma con jwtSecret
+	return token.SignedString(secret)
 }
 
-func ValidateToken(tokenString string) (jwt.MapClaims, error) {
+func ValidateToken(tokenString string, secret []byte) (jwt.MapClaims, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		return jwtSecret, nil // Valida con el MISMO jwtSecret
+		if token.Method != jwt.SigningMethodHS256 {
+			return nil, errors.New("método de firma inválido")
+		}
+		return secret, nil
 	})
 
 	if err != nil || !token.Valid {

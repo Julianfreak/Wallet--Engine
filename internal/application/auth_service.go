@@ -3,7 +3,6 @@ package application
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/Julianfreak/Wallet--Engine/internal/adapters/repository"
@@ -67,17 +66,42 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (string
 		return "", errors.New("credenciales inválidas")
 	}
 
-	fmt.Printf("📦 GENERANDO TOKEN - Usuario ID: %v | Email: '%s'\n", user.ID, user.Email)
-	// Generar el Token JWT con una vigencia de 24 horas
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"account_id": user.Email,
-		"exp":        time.Now().Add(time.Hour * 24).Unix(),
-	})
+	return s.generateToken(user.Email)
+}
 
-	tokenString, err := token.SignedString([]byte(s.jwtSecret))
+// LoginWithGoogle crea o recupera el usuario ligado a un email verificado de Google.
+func (s *AuthService) LoginWithGoogle(ctx context.Context, email string) (string, error) {
+	user, err := s.userRepo.FindOrCreateGoogleUser(ctx, email)
 	if err != nil {
 		return "", err
 	}
 
+	accounts, err := s.accountRepo.FindByOwner(ctx, email)
+	if err != nil {
+		return "", err
+	}
+	if len(accounts) == 0 {
+		account := &domain.Account{
+			ID:      "ACC-" + user.ID[:8],
+			Owner:   email,
+			Balance: 1000.00,
+		}
+		if err := s.accountRepo.Save(ctx, account); err != nil {
+			return "", err
+		}
+	}
+
+	return s.generateToken(user.Email)
+}
+
+func (s *AuthService) generateToken(email string) (string, error) {
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+		"account_id": email,
+		"exp":        time.Now().Add(time.Hour * 24).Unix(),
+	})
+	tokenString, err := token.SignedString([]byte(s.jwtSecret))
+	if err != nil {
+		return "", err
+	}
 	return tokenString, nil
 }

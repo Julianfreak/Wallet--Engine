@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/Julianfreak/Wallet--Engine/internal/domain"
+	"github.com/google/uuid"
 )
 
 type PostgresUserRepository struct {
@@ -67,6 +68,26 @@ func (r *PostgresUserRepository) FindByEmail(ctx context.Context, email string) 
 		return nil, err
 	}
 
+	return &user, nil
+}
+
+func (r *PostgresUserRepository) FindOrCreateGoogleUser(ctx context.Context, email string) (*domain.User, error) {
+	query := `
+		INSERT INTO users (id, email, password_hash)
+		VALUES ($1, $2, '')
+		ON CONFLICT (email) DO UPDATE SET email = users.email
+		RETURNING id, email, password_hash, created_at`
+
+	var user domain.User
+	err := r.db.QueryRowContext(ctx, query, uuid.NewString(), email).Scan(
+		&user.ID,
+		&user.Email,
+		&user.PasswordHash,
+		&user.CreatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
 	return &user, nil
 }
 

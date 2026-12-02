@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"os"
@@ -79,9 +78,15 @@ func main() {
 	userRepo := repository.NewPostgresUserRepository(db)
 	userService := application.NewUserService(userRepo)
 	userHandler := httpAdapter.NewUserHandler(userService)
-	jwtSecret := "super_secret_wallet_key_2026"
+	jwtSecret := cfg.JWTSecret
 	authService := application.NewAuthService(userRepo, accountRepo, jwtSecret)
 	authHandler := httpAdapter.NewAuthHandler(authService)
+	googleAuthHandler := httpAdapter.NewGoogleOAuthHandler(
+		authService,
+		cfg.GoogleClientID,
+		cfg.GoogleClientSecret,
+		cfg.GoogleRedirectURL,
+	)
 	consoleLogger := logger.NewConsoleLogger()
 	emailSender := notification.NewEmailSender()
 
@@ -92,12 +97,14 @@ func main() {
 
 	// Rutas
 	http.Handle("/metrics", promhttp.Handler())
-	http.HandleFunc("/transactions", enableCORS(httpAdapter.AuthMiddleware(transferHandler.HandleTransactions)))
-	http.HandleFunc("/accounts", enableCORS(httpAdapter.AuthMiddleware(accountHandler.HandleGetAccounts)))
-	http.HandleFunc("/dashboard", enableCORS(httpAdapter.AuthMiddleware(dashboardHandler.HandleDashboard)))
-	http.HandleFunc("/profile", enableCORS(httpAdapter.AuthMiddleware(userHandler.HandleProfile)))
+	http.HandleFunc("/transactions", enableCORS(httpAdapter.AuthMiddleware(jwtSecret, transferHandler.HandleTransactions)))
+	http.HandleFunc("/accounts", enableCORS(httpAdapter.AuthMiddleware(jwtSecret, accountHandler.HandleGetAccounts)))
+	http.HandleFunc("/dashboard", enableCORS(httpAdapter.AuthMiddleware(jwtSecret, dashboardHandler.HandleDashboard)))
+	http.HandleFunc("/profile", enableCORS(httpAdapter.AuthMiddleware(jwtSecret, userHandler.HandleProfile)))
 	http.HandleFunc("/register", enableCORS(authHandler.HandleRegister))
 	http.HandleFunc("/login", enableCORS(authHandler.HandleLogin))
+	http.HandleFunc("/auth/google", enableCORS(googleAuthHandler.HandleLogin))
+	http.HandleFunc("/auth/google/callback", enableCORS(googleAuthHandler.HandleCallback))
 
 	// NUEVA RUTA: La página web de Swagger
 	http.HandleFunc("/swagger/", httpSwagger.Handler(

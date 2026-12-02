@@ -13,8 +13,8 @@ type contextKey string
 
 const AccountIDKey contextKey = "user_id"
 
-// AuthMiddleware protege las rutas verificando el token JWT
-func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
+// AuthMiddleware protege las rutas verificando el token JWT.
+func AuthMiddleware(jwtSecret string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
@@ -28,7 +28,7 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		claims, err := auth.ValidateToken(parts[1])
+		claims, err := auth.ValidateToken(parts[1], []byte(jwtSecret))
 		if err != nil {
 			http.Error(w, `{"error": "`+err.Error()+`"}`, http.StatusUnauthorized)
 			return
