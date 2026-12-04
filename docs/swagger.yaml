@@ -14,7 +14,10 @@ definitions:
   domain.Account:
     properties:
       balance:
-        type: number
+        description: Balance se expresa en centavos de COP y se serializa como cadena
+          decimal.
+        example: "100000"
+        type: string
       id:
         type: string
       owner:
@@ -23,7 +26,10 @@ definitions:
   domain.Transaction:
     properties:
       amount:
-        type: number
+        description: Amount se expresa en centavos de COP y se serializa como cadena
+          decimal.
+        example: "1250"
+        type: string
       created_at:
         type: string
       from_account_id:
@@ -36,7 +42,10 @@ definitions:
   domain.User:
     properties:
       balance:
-        type: number
+        description: Balance se expresa en centavos de COP y se serializa como cadena
+          decimal.
+        example: "100000"
+        type: string
       created_at:
         type: string
       email:
@@ -68,7 +77,10 @@ definitions:
   http.TransferRequest:
     properties:
       amount:
-        type: number
+        description: Amount es una cadena decimal con el monto de transferencia en
+          centavos de COP.
+        example: "1250"
+        type: string
       from_account_id:
         type: string
       to_account_id:

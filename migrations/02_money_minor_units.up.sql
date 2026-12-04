@@ -1,0 +1,11 @@
+BEGIN;
+
+ALTER TABLE accounts
+    ALTER COLUMN balance TYPE BIGINT
+    USING ROUND(balance::NUMERIC * 100)::BIGINT;
+
+ALTER TABLE transactions
+    ALTER COLUMN amount TYPE BIGINT
+    USING ROUND(amount::NUMERIC * 100)::BIGINT;
+
+COMMIT;

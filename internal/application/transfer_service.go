@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/Julianfreak/Wallet--Engine/internal/domain"
@@ -77,7 +78,7 @@ func (s *TransferService) GetTransactions(ctx context.Context, ownerEmail string
 type TransferCommand struct {
 	FromAccountID string
 	ToAccountID   string
-	Amount        float64
+	Amount        int64
 }
 
 // Añade ownerEmail como parámetro para validar la titularidad
@@ -123,6 +124,9 @@ func (s *TransferService) Execute(ctx context.Context, ownerEmail string, cmd Tr
 		if toAccount == nil {
 			return fmt.Errorf("%w: %s", ErrAccountNotFound, cmd.ToAccountID)
 		}
+		if cmd.Amount > math.MaxInt64-toAccount.Balance {
+			return domain.ErrBalanceOverflow
+		}
 
 		// D. Modificar saldos en memoria
 		fromAccount.Balance -= cmd.Amount
@@ -155,7 +159,7 @@ func (s *TransferService) Execute(ctx context.Context, ownerEmail string, cmd Tr
 		return fmt.Errorf("fallo en la transferencia: %w", err)
 	}
 
-	s.logger.Info(fmt.Sprintf("Transferencia exitosa de %.2f desde %s hacia %s", cmd.Amount, cmd.FromAccountID, cmd.ToAccountID))
+	s.logger.Info(fmt.Sprintf("Transferencia exitosa de %d unidades menores desde %s hacia %s", cmd.Amount, cmd.FromAccountID, cmd.ToAccountID))
 
 	go func() {
 		_ = s.notifier.Send(cmd.ToAccountID, "Has recibido una transferencia exitosa")

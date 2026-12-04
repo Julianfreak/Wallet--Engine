@@ -47,7 +47,7 @@ func (s *AuthService) Register(ctx context.Context, _, email, password string) e
 	account := &domain.Account{
 		ID:      "ACC-" + userID[:8], // ID único basado en su UUID
 		Owner:   email,
-		Balance: 1000.00, // Saldo inicial de prueba opcional
+		Balance: 100000,
 	}
 
 	return s.accountRepo.Save(ctx, account)
@@ -84,7 +84,7 @@ func (s *AuthService) LoginWithGoogle(ctx context.Context, email string) (string
 		account := &domain.Account{
 			ID:      "ACC-" + user.ID[:8],
 			Owner:   email,
-			Balance: 1000.00,
+			Balance: 100000,
 		}
 		if err := s.accountRepo.Save(ctx, account); err != nil {
 			return "", err

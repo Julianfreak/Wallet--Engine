@@ -65,7 +65,7 @@ func TestPostgresAccountRepository_SaveAndGet(t *testing.T) {
 	cuentaEsperada := &domain.Account{
 		ID:      "UUID-TEST-001",
 		Owner:   "Julian",
-		Balance: 1500,
+		Balance: 150000,
 	}
 
 	// 2. Act: Guardamos la cuenta y la volvemos a buscar

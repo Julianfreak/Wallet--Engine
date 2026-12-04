@@ -604,7 +604,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "balance": {
-                    "type": "number"
+                    "description": "Balance se expresa en centavos de COP y se serializa como cadena decimal.",
+                    "type": "string",
+                    "example": "100000"
                 },
                 "id": {
                     "type": "string"
@@ -618,7 +620,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "amount": {
-                    "type": "number"
+                    "description": "Amount se expresa en centavos de COP y se serializa como cadena decimal.",
+                    "type": "string",
+                    "example": "1250"
                 },
                 "created_at": {
                     "type": "string"
@@ -638,7 +642,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "balance": {
-                    "type": "number"
+                    "description": "Balance se expresa en centavos de COP y se serializa como cadena decimal.",
+                    "type": "string",
+                    "example": "100000"
                 },
                 "created_at": {
                     "type": "string"
@@ -693,7 +699,9 @@ const docTemplate = `{
             ],
             "properties": {
                 "amount": {
-                    "type": "number"
+                    "description": "Amount es una cadena decimal con el monto de transferencia en centavos de COP.",
+                    "type": "string",
+                    "example": "1250"
                 },
                 "from_account_id": {
                     "type": "string"

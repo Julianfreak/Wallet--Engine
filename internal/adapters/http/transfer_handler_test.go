@@ -17,9 +17,9 @@ func TestTransferHandler_ValidationShield(t *testing.T) {
 	// 1. Arrange: Construimos el servicio con los Fakes que ya demostraron ser estables
 	fakeAccountRepo := &testutils.FakeAccountRepository{
 		Accounts: map[string]*domain.Account{
-			"A1":           {ID: "A1", Owner: "Julian", Balance: 1000.0},
-			"A2":           {ID: "A2", Owner: "Mercado Libre", Balance: 0.0},
-			"cuenta_pobre": {ID: "cuenta_pobre", Owner: "Julian", Balance: 50.0}, // Añadimos esta para probar fondos insuficientes
+			"A1":           {ID: "A1", Owner: "Julian", Balance: 100000},
+			"A2":           {ID: "A2", Owner: "Mercado Libre", Balance: 0},
+			"cuenta_pobre": {ID: "cuenta_pobre", Owner: "Julian", Balance: 5000},
 		},
 	}
 
@@ -44,14 +44,14 @@ func TestTransferHandler_ValidationShield(t *testing.T) {
 		{
 			nombre:         "Rechazar monto negativo",
 			metodo:         http.MethodPost,
-			cuerpoRequest:  `{"from_account_id": "A1", "to_account_id": "A2", "amount": -10.0}`,
+			cuerpoRequest:  `{"from_account_id": "A1", "to_account_id": "A2", "amount": "-1000"}`,
 			codigoEsperado: http.StatusBadRequest,
 			textoEsperado:  "failed on the 'gt' tag",
 		},
 		{
 			nombre:         "Rechazar autotransferencia",
 			metodo:         http.MethodPost,
-			cuerpoRequest:  `{"from_account_id": "A1", "to_account_id": "A1", "amount": 50.0}`,
+			cuerpoRequest:  `{"from_account_id": "A1", "to_account_id": "A1", "amount": "5000"}`,
 			codigoEsperado: http.StatusBadRequest,
 			textoEsperado:  "failed on the 'nefield' tag",
 		},
@@ -71,15 +71,28 @@ func TestTransferHandler_ValidationShield(t *testing.T) {
 		{
 			nombre:         "Falla por cuentas vacías",
 			metodo:         http.MethodPost,
-			cuerpoRequest:  `{"from_account_id": "", "to_account_id": "", "amount": 50.0}`,
+			cuerpoRequest:  `{"from_account_id": "", "to_account_id": "", "amount": "5000"}`,
 			codigoEsperado: http.StatusBadRequest,
 		},
 		{
 			nombre:         "Falla en el servicio (Fondos insuficientes)",
 			metodo:         http.MethodPost,
-			cuerpoRequest:  `{"from_account_id": "cuenta_pobre", "to_account_id": "A2", "amount": 5000.0}`,
+			cuerpoRequest:  `{"from_account_id": "cuenta_pobre", "to_account_id": "A2", "amount": "500000"}`,
 			codigoEsperado: http.StatusBadRequest,
 			textoEsperado:  "fondos insuficientes",
+		},
+		{
+			nombre:         "Rechazar monto JSON numérico fuera del contrato",
+			metodo:         http.MethodPost,
+			cuerpoRequest:  `{"from_account_id": "A1", "to_account_id": "A2", "amount": 5000}`,
+			codigoEsperado: http.StatusBadRequest,
+			textoEsperado:  "formato JSON inválido",
+		},
+		{
+			nombre:         "Aceptar monto expresado como cadena de unidades menores",
+			metodo:         http.MethodPost,
+			cuerpoRequest:  `{"from_account_id": "A1", "to_account_id": "A2", "amount": "1"}`,
+			codigoEsperado: http.StatusOK,
 		},
 	}
 

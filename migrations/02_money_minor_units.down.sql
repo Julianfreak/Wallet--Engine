@@ -1,0 +1,11 @@
+BEGIN;
+
+ALTER TABLE accounts
+    ALTER COLUMN balance TYPE NUMERIC(20, 2)
+    USING balance::NUMERIC / 100;
+
+ALTER TABLE transactions
+    ALTER COLUMN amount TYPE NUMERIC(20, 2)
+    USING amount::NUMERIC / 100;
+
+COMMIT;

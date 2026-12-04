@@ -10,6 +10,12 @@ Un motor de billetera digital robusto y escalable construido con Go. Diseñado p
 *   **Herramientas de Desarrollo:** Air (Live reloading)
 *   **Arquitectura:** Clean Architecture / Hexagonal (Separación por capas)
 
+## Contrato de importes
+
+Los saldos y transacciones se almacenan como enteros en centavos de COP. En la API, `balance` y `amount` se serializan como cadenas decimales de esos centavos para no perder precisión en clientes JavaScript. Por ejemplo, `"1250"` representa COP 12,50.
+
+La migración `02_money_minor_units` convierte los datos existentes interpretándolos como pesos COP y multiplicándolos por 100. Antes de desplegarla en una base con datos reales, realiza un respaldo y confirma que esos valores aún están expresados en pesos, no en centavos.
+
 ## Arquitectura del Proyecto
 
 El proyecto sigue principios de diseño modular para garantizar que la lógica de negocio esté aislada de las dependencias externas (como la base de datos o el protocolo HTTP).

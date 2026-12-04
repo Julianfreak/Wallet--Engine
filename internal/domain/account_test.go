@@ -1,23 +1,26 @@
 package domain
 
 import (
+	"encoding/json"
+	"math"
+	"strings"
 	"testing"
 )
 
 func TestAccount_Withdraw(t *testing.T) {
 	// Escenario 1: Retiro exitoso con fondos suficientes
-	acc := &Account{ID: "A1", Owner: "Julian", Balance: 500.0}
-	err := acc.Withdraw(200.0)
+	acc := &Account{ID: "A1", Owner: "Julian", Balance: 50000}
+	err := acc.Withdraw(20000)
 
 	if err != nil {
 		t.Fatalf("se esperaba un retiro exitoso, pero dio error: %v", err)
 	}
-	if acc.Balance != 300.0 {
-		t.Errorf("saldo esperado: 300.0, saldo obtenido: %.2f", acc.Balance)
+	if acc.Balance != 30000 {
+		t.Errorf("saldo esperado: 30000, saldo obtenido: %d", acc.Balance)
 	}
 
 	// Escenario 2: Intento de retiro con fondos insuficientes
-	err = acc.Withdraw(1000.0)
+	err = acc.Withdraw(100000)
 	if err == nil {
 		t.Error("se esperaba un error por fondos insuficientes, pero la operación pasó")
 	}
@@ -27,10 +30,28 @@ func TestAccount_Withdraw(t *testing.T) {
 }
 
 func TestAccount_Deposit(t *testing.T) {
-	acc := &Account{ID: "A2", Owner: "Mercado Libre", Balance: 100.0}
-	_ = acc.Deposit(150.0)
+	acc := &Account{ID: "A2", Owner: "Mercado Libre", Balance: 10000}
+	_ = acc.Deposit(15000)
 
-	if acc.Balance != 250.0 {
-		t.Errorf("saldo esperado tras depósito: 250.0, obtenido: %.2f", acc.Balance)
+	if acc.Balance != 25000 {
+		t.Errorf("saldo esperado tras depósito: 25000, obtenido: %d", acc.Balance)
+	}
+}
+
+func TestAccount_DepositRejectsOverflow(t *testing.T) {
+	acc := &Account{Balance: math.MaxInt64}
+
+	if err := acc.Deposit(1); err != ErrBalanceOverflow {
+		t.Fatalf("se esperaba ErrBalanceOverflow, se obtuvo: %v", err)
+	}
+}
+
+func TestAccountBalanceJSONUsesMinorUnitString(t *testing.T) {
+	payload, err := json.Marshal(Account{Balance: 1250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(payload), `"balance":"1250"`) {
+		t.Fatalf("se esperaba balance como cadena de unidades menores, se obtuvo: %s", payload)
 	}
 }

@@ -2,6 +2,8 @@ package application
 
 import (
 	"context"
+	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -16,8 +18,8 @@ func TestTransferService_Execute_Success(t *testing.T) {
 	// Configuración del entorno simulado usando testutils
 	accountRepo := &testutils.FakeAccountRepository{
 		Accounts: map[string]*domain.Account{
-			"A1": {ID: "A1", Owner: "Julian", Balance: 1000.0},
-			"A2": {ID: "A2", Owner: "Mercado Libre", Balance: 0.0},
+			"A1": {ID: "A1", Owner: "Julian", Balance: 100000},
+			"A2": {ID: "A2", Owner: "Mercado Libre", Balance: 0},
 		},
 	}
 	transactionRepo := &testutils.FakeTransactionRepository{}
@@ -33,7 +35,7 @@ func TestTransferService_Execute_Success(t *testing.T) {
 	cmd := TransferCommand{
 		FromAccountID: "A1",
 		ToAccountID:   "A2",
-		Amount:        400.0,
+		Amount:        40000,
 	}
 
 	err := service.Execute(ctx, "Julian", cmd)
@@ -55,11 +57,11 @@ func TestTransferService_Execute_Success(t *testing.T) {
 	fromAcc, _ := accountRepo.GetByID(ctx, "A1")
 	toAcc, _ := accountRepo.GetByID(ctx, "A2")
 
-	if fromAcc.Balance != 600.0 {
-		t.Errorf("origen esperado: 600.0, obtenido: %.2f", fromAcc.Balance)
+	if fromAcc.Balance != 60000 {
+		t.Errorf("origen esperado: 60000, obtenido: %d", fromAcc.Balance)
 	}
-	if toAcc.Balance != 400.0 {
-		t.Errorf("destino esperado: 400.0, obtenido: %.2f", toAcc.Balance)
+	if toAcc.Balance != 40000 {
+		t.Errorf("destino esperado: 40000, obtenido: %d", toAcc.Balance)
 	}
 
 	// Verificar la auditoría usando la propiedad pública
@@ -79,10 +81,11 @@ func TestTransferService_Execute_Success(t *testing.T) {
 func TestTransferService_Execute_InsufficientFunds(t *testing.T) {
 	accountRepo := &testutils.FakeAccountRepository{
 		Accounts: map[string]*domain.Account{
-			"A1": {ID: "A1", Owner: "Julian", Balance: 50.0},
-			"A2": {ID: "A2", Owner: "Mercado Libre", Balance: 0.0},
+			"A1": {ID: "A1", Owner: "Julian", Balance: 5000},
+			"A2": {ID: "A2", Owner: "Mercado Libre", Balance: 0},
 		},
 	}
+
 	transactionRepo := &testutils.FakeTransactionRepository{}
 	txManager := &testutils.FakeTxManager{}
 	fakeLogger := &testutils.FakeLogger{}
@@ -96,7 +99,7 @@ func TestTransferService_Execute_InsufficientFunds(t *testing.T) {
 	cmd := TransferCommand{
 		FromAccountID: "A1",
 		ToAccountID:   "A2",
-		Amount:        100.00,
+		Amount:        10000,
 	}
 
 	err := service.Execute(ctx, "Julian", cmd)
@@ -114,8 +117,8 @@ func TestTransferService_Execute_InsufficientFunds(t *testing.T) {
 
 	// Verificar que los saldos se mantuvieron intactos
 	fromAcc, _ := accountRepo.GetByID(ctx, "A1")
-	if fromAcc.Balance != 50.0 {
-		t.Errorf("el saldo de origen cambió de forma insegura a: %.2f", fromAcc.Balance)
+	if fromAcc.Balance != 5000 {
+		t.Errorf("el saldo de origen cambió de forma insegura a: %d", fromAcc.Balance)
 	}
 
 	if fakeLogger.LastMessage != "" {
@@ -124,5 +127,30 @@ func TestTransferService_Execute_InsufficientFunds(t *testing.T) {
 
 	if fakeNotifier.Called {
 		t.Error("no se esperaba el envío de una notificación en una transferencia fallida")
+	}
+}
+
+func TestTransferService_Execute_RejectsDestinationBalanceOverflow(t *testing.T) {
+	accountRepo := &testutils.FakeAccountRepository{
+		Accounts: map[string]*domain.Account{
+			"A1": {ID: "A1", Owner: "Julian", Balance: 100},
+			"A2": {ID: "A2", Owner: "Mercado Libre", Balance: math.MaxInt64},
+		},
+	}
+	service := NewTransferService(
+		accountRepo,
+		&testutils.FakeTransactionRepository{},
+		&testutils.FakeTxManager{},
+		&testutils.FakeLogger{},
+		&testutils.FakeNotificationSender{},
+	)
+
+	err := service.Execute(context.Background(), "Julian", TransferCommand{
+		FromAccountID: "A1",
+		ToAccountID:   "A2",
+		Amount:        1,
+	})
+	if !errors.Is(err, domain.ErrBalanceOverflow) {
+		t.Fatalf("se esperaba ErrBalanceOverflow, se obtuvo: %v", err)
 	}
 }

@@ -13,9 +13,10 @@ var validate = validator.New()
 
 // TransferRequest define la estructura del JSON que esperamos recibir del cliente
 type TransferRequest struct {
-	FromAccountID string  `json:"from_account_id" validate:"required"`
-	ToAccountID   string  `json:"to_account_id" validate:"required,nefield=FromAccountID"`
-	Amount        float64 `json:"amount" validate:"required,gt=0"`
+	FromAccountID string `json:"from_account_id" validate:"required"`
+	ToAccountID   string `json:"to_account_id" validate:"required,nefield=FromAccountID"`
+	// Amount es una cadena decimal con el monto de transferencia en centavos de COP.
+	Amount int64 `json:"amount,string" validate:"required,gt=0" swaggertype:"string" example:"1250"`
 }
 
 // TransferResponse define la estructura de la respuesta en caso de éxito
